@@ -16,6 +16,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Android SDK и NDK
         shell: bash {0}
         run: |
@@ -39,15 +41,22 @@ jobs:
         run: |
           mkdir -p dist
           cp index.html dist/index.html
-          npx --yes @tauri-apps/cli@2 icon app-icon.png
+          npm install
+          npm run tauri -- icon app-icon.png
 
       - name: Проект Android
-        run: npx --yes @tauri-apps/cli@2 android init --ci
+        run: npm run tauri -- android init --ci
 
       - name: Сборка (arm64, подпись debug — ставится на телефон сразу)
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
-          npx --yes @tauri-apps/cli@2 android build --apk --debug --target aarch64
+          # Maven и Gradle иногда отвечают 429 (слишком много запросов) — повторяем до 3 раз
+          ok=0
+          for i in 1 2 3; do
+            if npm run tauri -- android build --apk --debug --target aarch64; then ok=1; break; fi
+            echo "Попытка $i не удалась, жду 90 секунд"; sleep 90
+          done
+          [ "$ok" = 1 ]
 
       - uses: actions/upload-artifact@v4
         with:
