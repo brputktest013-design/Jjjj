@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "191967301550",
+    "firebase_url": "https://ffff-ab02d-default-rtdb.firebaseio.com",
+    "project_id": "ffff-ab02d",
+    "storage_bucket": "ffff-ab02d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:191967301550:android:a9e9168b5690e196c1023f",
+        "android_client_info": {
+          "package_name": "online.gramcord.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnZH289Ss6vKpQY3rlrWKeeRyR43QNUBo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
