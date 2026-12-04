@@ -16,10 +16,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
       - name: Android SDK и NDK
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
+        shell: bash {0}
+        run: |
+          SDKM="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKM" --licenses > /dev/null 2>&1
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
