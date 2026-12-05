@@ -15,6 +15,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 tokio = { version = "1", features = ["net", "time"] }
 # rustls со встроенными корневыми сертификатами: не зависит от старых сертификатов Android
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"] }
