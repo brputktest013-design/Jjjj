@@ -19,6 +19,14 @@ const PINNED: &[(&str, &str)] = &[
 /// Домены, к которым приложению разрешено ходить через gc_http.
 const ALLOWED_HOSTS: &[&str] = &["gramcord.online", "www.gramcord.online"];
 
+fn allow_gc(h: &str) -> bool {
+    ALLOWED_HOSTS.contains(&h)
+}
+
+fn allow_ota(h: &str) -> bool {
+    ALLOWED_HOSTS.contains(&h) || h.ends_with(".github.io")
+}
+
 fn good_ip(ip: &IpAddr) -> bool {
     !(ip.is_unspecified() || ip.is_loopback() || ip.is_multicast())
 }
@@ -166,7 +174,7 @@ impl Net {
         url: &str,
         method: &str,
         body: String,
-        allow: &dyn Fn(&str) -> bool,
+        allow: fn(&str) -> bool,
     ) -> Result<(u16, Vec<u8>), String> {
         let u = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
         let host_ok = u.host_str().map(|h| allow(h)).unwrap_or(false);
@@ -194,16 +202,13 @@ impl Net {
     /// Запрос к серверу Gramcord (только gramcord.online).
     pub async fn request(&self, url: &str, method: &str, body: String) -> Result<(u16, String), String> {
         let (s, b) = self
-            .send(url, method, body, &|h: &str| ALLOWED_HOSTS.contains(&h))
+            .send(url, method, body, allow_gc)
             .await?;
         Ok((s, String::from_utf8_lossy(&b).into_owned()))
     }
 
     /// Скачивание обновления страницы: gramcord.online или GitHub Pages (*.github.io).
     pub async fn fetch_ota(&self, url: &str) -> Result<(u16, Vec<u8>), String> {
-        self.send(url, "GET", String::new(), &|h: &str| {
-            ALLOWED_HOSTS.contains(&h) || h.ends_with(".github.io")
-        })
-        .await
+        self.send(url, "GET", String::new(), allow_ota).await
     }
 }
