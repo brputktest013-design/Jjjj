@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths: ['src-tauri/**', 'package.json', 'loader.html', 'app-icon.png']
 
 jobs:
   apk:
@@ -40,7 +41,11 @@ jobs:
       - name: Страница и иконки
         run: |
           mkdir -p dist
-          cp index.html dist/index.html
+          cp index.html dist/app.html
+          SHA="$(sha256sum index.html | cut -d' ' -f1)"
+          OWNER="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          sed -e "s|__BUNDLE__|$SHA|g" -e "s|__PAGES__|https://$OWNER.github.io/$REPO|g" loader.html > dist/index.html
           npm install
           npm run tauri -- icon app-icon.png
 
