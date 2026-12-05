@@ -1,4 +1,5 @@
 mod net;
+mod ota;
 
 use serde::Serialize;
 use tauri::State;
@@ -43,7 +44,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(net::Net::new())
-        .invoke_handler(tauri::generate_handler![gc_http, gc_open])
+        .invoke_handler(tauri::generate_handler![gc_http, gc_open, ota::ota_cached, ota::ota_update])
         .setup(|app| {
             tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
                 .initialization_script(BRIDGE)

@@ -16,8 +16,9 @@
     open: function (u) { inv('gc_open', { url: String(u) }).catch(function () {}); }
   };
 
-  /* Ссылки target=_blank и window.open открываем снаружи, иначе в окне приложения они не работают. */
-  document.addEventListener('click', function (e) {
+  /* Ссылки target=_blank и window.open открываем снаружи, иначе в окне приложения они не работают.
+     document.open() в загрузчике стирает обработчики, поэтому их вешает функция __gcBind, её вызывает загрузчик после замены страницы. */
+  function onClick(e) {
     var a = e.target && e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var h = a.href || '';
@@ -25,7 +26,23 @@
       e.preventDefault();
       window.GCNative.open(h);
     }
-  }, true);
+  }
+  window.__gcBind = function () {
+    window.removeEventListener('click', onClick, true);
+    window.addEventListener('click', onClick, true);
+  };
+  window.__gcBind();
+
+  /* Плашка «Доступно обновление»: страница уже скачана, применится после перезапуска страницы. */
+  window.__gcOta = function () {
+    if (document.getElementById('gc-ota')) return;
+    var b = document.createElement('div');
+    b.id = 'gc-ota';
+    b.textContent = 'Доступно обновление. Нажмите, чтобы применить';
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:#3390ec;color:#fff;padding:12px 14px;border-radius:12px;font:600 14px system-ui,sans-serif;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.35)';
+    b.onclick = function () { location.reload(); };
+    (document.body || document.documentElement).appendChild(b);
+  };
   var wo = window.open;
   window.open = function (u) {
     if (u) { window.GCNative.open(String(u)); return null; }

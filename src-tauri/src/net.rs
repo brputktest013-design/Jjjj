@@ -160,9 +160,16 @@ impl Net {
         Self { client }
     }
 
-    pub async fn request(&self, url: &str, method: &str, body: String) -> Result<(u16, String), String> {
+    /// Общая отправка запроса. allow решает, к каким хостам можно ходить.
+    async fn send(
+        &self,
+        url: &str,
+        method: &str,
+        body: String,
+        allow: &dyn Fn(&str) -> bool,
+    ) -> Result<(u16, Vec<u8>), String> {
         let u = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
-        let host_ok = u.host_str().map(|h| ALLOWED_HOSTS.contains(&h)).unwrap_or(false);
+        let host_ok = u.host_str().map(|h| allow(h)).unwrap_or(false);
         if u.scheme() != "https" || !host_ok {
             return Err("адрес не разрешён".into());
         }
@@ -180,7 +187,23 @@ impl Net {
         }
         let resp = rb.send().await.map_err(|e| short(&e))?;
         let status = resp.status().as_u16();
-        let text = resp.text().await.map_err(|e| short(&e))?;
-        Ok((status, text))
+        let bytes = resp.bytes().await.map_err(|e| short(&e))?;
+        Ok((status, bytes.to_vec()))
+    }
+
+    /// Запрос к серверу Gramcord (только gramcord.online).
+    pub async fn request(&self, url: &str, method: &str, body: String) -> Result<(u16, String), String> {
+        let (s, b) = self
+            .send(url, method, body, &|h: &str| ALLOWED_HOSTS.contains(&h))
+            .await?;
+        Ok((s, String::from_utf8_lossy(&b).into_owned()))
+    }
+
+    /// Скачивание обновления страницы: gramcord.online или GitHub Pages (*.github.io).
+    pub async fn fetch_ota(&self, url: &str) -> Result<(u16, Vec<u8>), String> {
+        self.send(url, "GET", String::new(), &|h: &str| {
+            ALLOWED_HOSTS.contains(&h) || h.ends_with(".github.io")
+        })
+        .await
     }
 }
