@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gramcord</title>
+<style>html,body{margin:0;height:100%;background:#3390ec;display:flex;align-items:center;justify-content:center;font:700 24px system-ui,sans-serif;color:#fff;letter-spacing:.12em}</style>
+</head><body>GRAMCORD
+<script>
+/* Загрузчик. Показывает последнюю скачанную страницу, а если её нет, встроенную app.html.
+   В фоне проверяет обновление (version.json на GitHub Pages и на gramcord.online). */
+(function () {
+  var BUNDLE = '__BUNDLE__';
+  var BASES = ['__PAGES__', 'https://gramcord.online/app'];
+  function inv(c, a) { return window.__TAURI__.core.invoke(c, a); }
+  async function start() {
+    var html = null, cur = BUNDLE;
+    try {
+      var c = await inv('ota_cached', { bundle: BUNDLE });
+      if (c && c.html) { html = c.html; cur = c.sha256; }
+    } catch (e) {}
+    if (!html) { html = await (await fetch('app.html')).text(); }
+    document.open(); document.write(html); document.close();
+    try { window.__gcBind && window.__gcBind(); } catch (e) {}
+    setTimeout(function () {
+      inv('ota_update', { bundle: BUNDLE, current: cur, bases: BASES })
+        .then(function (ok) { if (ok && window.__gcOta) window.__gcOta(); })
+        .catch(function () {});
+    }, 4000);
+  }
+  start().catch(function (e) { document.body.textContent = 'Ошибка запуска: ' + e; });
+})();
+</script></body></html>
