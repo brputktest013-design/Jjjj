@@ -1,5 +1,19 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
+<script id="gc-ota-boot">
+/* Версия сборки. При выпуске обновления поднимите число здесь И в version.json на сервере. */
+var GC_OTA_BUNDLE=2026120601;
+(function(){try{
+ var v=+localStorage.getItem('gc_ota_v')||0;
+ if(!(v>GC_OTA_BUNDLE)||window.__gcOta)return;
+ if(localStorage.getItem('gc_ota_try')===String(v)){localStorage.removeItem('gc_ota_v');localStorage.removeItem('gc_ota_try');return}
+ localStorage.setItem('gc_ota_try',String(v));window.__gcOta=v;document.documentElement.style.display='none';document.write('<plaintext>');
+ function bad(){localStorage.removeItem('gc_ota_v');localStorage.removeItem('gc_ota_try');location.reload()}
+ var q=indexedDB.open('gc_ota',1);q.onerror=bad;q.onupgradeneeded=function(){q.result.createObjectStore('f')};
+ q.onsuccess=function(){try{var g=q.result.transaction('f').objectStore('f').get('html');
+  g.onsuccess=function(){var h=g.result;if(typeof h==='string'&&h.length>500000){document.open();document.write(h);document.close()}else bad()};g.onerror=bad}catch(e){bad()}}
+}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gramcord</title>
 <link rel="manifest" href="manifest.json">
@@ -1176,7 +1190,7 @@ function mmenu(m,rw){if(MMO)return;mirrorCss();const k=cur.s+'-'+cur.c,own=m.u==
  const cw=h('div','mmclone'),cl=rw.cloneNode(true);cl.classList.remove('n');const rp=cl.querySelector('.rpi');if(rp)rp.remove();cw.append(cl);cw.style.cssText='left:'+r.left+'px;width:'+r.width+'px;top:0';
  const bar=h('div','mmbar');['👍','❤️','😂','🔥','😮','😢','🎉'].forEach((e,i)=>{const b=h('button',null,e);b.style.animationDelay=i*25+'ms';b.onclick=()=>{closeMM();react(m,e)};bar.append(b)});
  const ls=h('div','mmlist'),add=(ic,t,f,c)=>{const b=h('button',c||'');b.append(h('span',null,ic),h('span',null,t));b.onclick=()=>{closeMM();f()};ls.append(b)};
- add('↩','Ответить',()=>replyTo(m));add('➦','Переслать',()=>fwdSheet(m));
+ add('↩','Ответить',()=>replyTo(m));add('➦','Переслать',()=>fwdSheet(m));add('⭐','В избранное',()=>window.gcFav&&gcFav.save(m));
  if(m.t)add('⧉','Копировать',()=>{try{navigator.clipboard.writeText(m.t)}catch(_){}toast('Скопировано')});
  add('📌',pins[k]===m.id?'Открепить':'Закрепить',()=>{if(pins[k]===m.id)delete pins[k];else pins[k]=m.id;S.s('pins',pins);drawPin()});
  if(own&&m.t)add('✎','Изменить',()=>{edt=m;rpl=null;$('#mi').value=m.t;rbar();$('#mi').focus()});
@@ -1467,7 +1481,7 @@ drawMsgs=function(an,keep){const box=$('#msgs'),st=box.scrollTop,k=cur.s+'-'+cur
   const card=h('div','pf-card');
   const X=window.GCP||{};if(own&&!u.reg){u.reg=Date.now();saveUser()}
   if(X.isAnon&&X.isAnon(u.phone))card.append(prow(X.fmtPhone(u.phone),'Анонимный номер',()=>X.numSheet(u)));
-  else card.append(prow((own||u.pph)?'+'+u.phone:'Скрыт','Номер телефона',X.numSheet?()=>X.numSheet(u,own):null));
+  else card.append(prow((own||u.pph||(window.gcPv&&gcPv.canSee(u,'ph')))?'+'+u.phone:'Скрыт','Номер телефона',X.numSheet?()=>X.numSheet(u,own):null));
   const more=unsOf(u).filter(v=>v!==u.un);
   if(u.un){const uv=h('span',null,'@'+u.un);if(ucOf(u,u.un)){hl(uv,ucOf(u,u.un));uv.style.padding='0 8px';uv.style.borderRadius='8px'}const cp=h('span','pf-cp','⧉');cp.setAttribute('aria-label','Скопировать');cp.onclick=e=>{e.stopPropagation();pcopy('@'+u.un)};const col=!!(X.isCol&&X.isCol(u,u.un));const r=prow(uv,more.length?'а также '+more.map(v=>'@'+v).join(', '):'Имя пользователя',()=>X.nameSheet(u,u.un));r.firstChild.append(cp);const pl2=r.querySelector('.pf-l');if(more.length&&pl2){pl2.textContent='а также ';more.forEach((v,i)=>{const a=h('span','pf-un','@'+v);a.onclick=e=>{e.stopPropagation();X.nameSheet(u,v)};pl2.append(a);if(i<more.length-1)pl2.append(', ')})}card.append(r)}
   else card.append(prow('Не задан','Имя пользователя'));
@@ -2970,7 +2984,7 @@ async function apiRoot(method,body){
  const r=await fetch(root()+'/gc.json'+qs(),{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}
 const online=p=>SEEN[p]&&Date.now()-SEEN[p]<75000;
-function stText(p){const t=SEEN[p];if(!t)return '';return online(p)?'в сети':'был(а) '+(new Date(t).toDateString()===new Date().toDateString()?hm(t):dt(t))}
+function stText(p){if(window.gcPv&&!gcPv.canSee(p,'ls'))return 'был(а) недавно';const t=SEEN[p];if(!t)return '';return online(p)?'в сети':'был(а) '+(new Date(t).toDateString()===new Date().toDateString()?hm(t):dt(t))}
 function setStatus(p){const e=$('#ty');if(e&&!e.classList.contains('on'))e.textContent=stText(p)||'не в сети'}
 async function seenAll(){if(!on())return;try{const d=await api('seen');Object.keys(d||{}).forEach(k=>{if(typeof d[k]==='number')SEEN[k]=d[k]})}catch(e){}}
 async function seenOne(p){if(!on())return;try{const v=await api('seen/'+p);if(typeof v==='number')SEEN[p]=v}catch(e){}}
@@ -3860,9 +3874,10 @@ function renderSet(){act='s';page('Настройки',0,p=>{const T=total(),st=
   rw(IC2.users,'#5e5ce6','Кланы',(user&&user.ctag)?'['+user.ctag+']':'',()=>window.gcClans?gcClans.open():toast('Кланы недоступны')),rw(IC2.star,'#f5a524','Донат Звёздами','',()=>window.gcDonate?gcDonate.open(page):toast('Донат недоступен')),rw(IC2.star,'#d4a017','Gramcord Premium','',()=>openTab('Магазин')),
   rw(IC2.gem,'#1c1c1e','Баланс CORD',fmt(user.cord||0),()=>openTab('Кошелёк'))));
  p.append(grp(rw(IC2.globe,'#a855f7','Язык',st.lang||'Русский',()=>pick('Язык','lang',['Русский','English'])),
-  rw(IC2.hand,'#0a84ff','Конфиденциальность','',()=>page('Конфиденциальность',1,q=>q.append(grp(tgl('Показывать, что я в сети','pon',true),tgl('Отметки о прочтении','prd',true),tglU('Показывать мой номер телефона','pph'))))),
+  rw(IC2.hand,'#0a84ff','Конфиденциальность','',()=>page('Конфиденциальность',1,q=>q.append(window.gcPv?gcPv.rows({page,rw,grp,tgl,IC2,stSet}):grp(tgl('Показывать, что я в сети','pon',true),tgl('Отметки о прочтении','prd',true),tglU('Показывать мой номер телефона','pph'))))),
   rw(IC2.at,'#0a84ff','Мой QR-код','',()=>window.gcQR&&gcQR.open()),rw(IC2.dev,'#ff9500','Устройства','',()=>openTab('Сессии')),rw(IC2.shield,'#34c759','Безопасность','',()=>openTab('Безопасность')),
   rw(IC2.half,'#3a3a3c','Оформление','',()=>openTab('Вид')),rw(IC2.half,'#af52de','Темы оформления','',()=>window.gcSkins&&gcSkins()),rw(IC2.aa,'#0a84ff','Шрифты',st.font||'Системный',()=>pick('Шрифты','font',Object.keys(FONTS),applyFont))));
+ if(window.gcV10)p.append(grp(...gcV10.rows({page,rw,grp,tgl,IC2,stSet,pick})));
  p.append(grp(rw(IC2.mic,'#ff9500','Микрофон','',()=>page('Микрофон',1,q=>{const g=grp(rw(IC2.mic,'#ff9500','Проверить доступ','',()=>{navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{s.getTracks().forEach(t=>t.stop());toast('Микрофон работает')},()=>toast('Нет доступа к микрофону')):toast('Микрофон не поддерживается')}));q.append(g)})),
   rw(IC2.bell,'#ff3b30','Звук уведомлений',st.snd||'Gramcord',()=>pick('Звук уведомлений','snd',['Gramcord','Классика','Без звука']))));
  const g=[rw(IC2.user,'#0a84ff','Профиль','',()=>openTab('Профиль')),rw(IC2.at,'#5e5ce6','Юзернеймы','',()=>openTab('Юзернеймы')),rw(IC2.cloud,'#32ade6','Облако и кэш','',()=>openTab('Кэш'))];
@@ -8612,6 +8627,134 @@ window.gcUch={open:openChan,create:openNew,dir:openDir,list:()=>DB};
 })();
 </script>
 <style id="gcvf-css">.bd[title*="Верификация «"]{border-radius:50%;overflow:hidden}.bd[title*="Верификация «"] img,.bd[title*="Верификация «"] video{border-radius:50%;object-fit:cover;background:transparent}</style>
+<style id="gc-v10-css">
+.gcv-o{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.55);display:grid;place-items:end center;opacity:0;transition:opacity .22s}
+.gcv-o.on{opacity:1}
+.gcv-c{width:min(100%,460px);max-height:90vh;overflow:auto;background:var(--bg,#141c26);color:var(--st,#e9eef5);border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;transform:translateY(24px);transition:transform .25s}
+.gcv-o.on .gcv-c{transform:none}
+@media(min-width:700px){.gcv-o{place-items:center}.gcv-c{border-radius:22px}}
+.gcv-t{font-size:20px;font-weight:700;text-align:center}.gcv-s{text-align:center;color:var(--sm,#8b97a7);font-size:13.5px}
+.gcv-l{display:grid;gap:10px}.gcv-l div{background:rgba(255,255,255,.06);border-radius:14px;padding:11px 13px;font-size:15px;line-height:1.35}
+/* энергосбережение */
+html.gc-eco *,html.gc-eco *::before,html.gc-eco *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+</style>
+<script id="gc-v10">
+(function(){
+'use strict';
+const APP={v:window.GC_OTA_BUNDLE||0,notes:["🔄 Обновление по воздуху: приложение само находит новую версию и ставит её без переустановки APK", "⭐ Избранное: кнопка «В избранное» в меню сообщения", "🔋 Энергосбережение: меньше анимаций и нагрузки, в режиме «Авто» включается при заряде 20% и ниже", "🔒 Приватность: номер и «был в сети» можно показывать всем, только контактам или никому"]};
+window.GC_APP=APP;
+const LS={g:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fmtV=v=>{v=String(v);return 'v'+v.slice(0,4)+'.'+v.slice(4,6)+'.'+v.slice(6,8)+(+v.slice(8)>1?' ('+(+v.slice(8))+')':'')};
+const ready=()=>typeof user!=='undefined'&&user&&$('#main')&&$('#main').style.display!=='none';
+function ov(cls){const o=h('div','gcv-o '+(cls||''));o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);requestAnimationFrame(()=>o.classList.add('on'));return o}
+function sheet(title,sub){const o=ov(),c=h('div','gcv-c');c.append(h('div','gcv-t',title));if(sub)c.append(h('div','gcv-s',sub));o.append(c);return{o,c,close:()=>o.remove()}}
+
+/* ================= OTA-обновление ================= */
+const BASE=()=>{const l=location,loc=!/^https?:$/.test(l.protocol)||/^(localhost|127\.0\.0\.1|appassets\.androidplatform\.net)$/i.test(l.hostname)||window.Capacitor||window.GCNative;
+ return (loc?String(window.GC_SITE||'https://gramcord.online'):new URL('.',l.href).href).replace(/\/+$/,'')};
+const getText=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.text()};
+const idbPut=html=>new Promise((res,rej)=>{const q=indexedDB.open('gc_ota',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>rej(q.error);
+ q.onsuccess=()=>{const t=q.result.transaction('f','readwrite');t.objectStore('f').put(html,'html');t.oncomplete=res;t.onerror=()=>rej(t.error)}});
+const idbDel=()=>{try{const q=indexedDB.open('gc_ota',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>{try{q.result.transaction('f','readwrite').objectStore('f').delete('html')}catch(e){}}}catch(e){}};
+const curV=()=>Math.max(APP.v,+localStorage.getItem('gc_ota_v')||0);
+async function check(manual){
+ try{
+  const j=JSON.parse(await getText(BASE()+'/version.json?t='+Date.now()));
+  LS.s('gc_ota_last',Date.now());
+  if(+j.v>curV()){offer(j);return 'new'}
+  if(manual)toast('У вас последняя версия '+fmtV(curV()));return 'ok'
+ }catch(e){if(manual)toast('Не удалось проверить обновления');return 'err'}}
+function offer(j){
+ if(document.querySelector('.gcv-upd'))return;
+ const S=sheet('Доступно обновление',fmtV(j.v));S.o.classList.add('gcv-upd');
+ const ul=h('div','gcv-l');(j.notes||[]).slice(0,10).forEach(n=>ul.append(h('div',null,String(n))));if(!ul.children.length)ul.append(h('div',null,'Улучшения и исправления.'));
+ const st=h('div','gcv-s');
+ const ok=bt('Обновить сейчас',async()=>{ok.disabled=true;st.textContent='Загружаю…';try{await install(j)}catch(e){ok.disabled=false;st.textContent='Не удалось: '+(e&&e.message||e)}},'btn'),no=bt('Позже',S.close,'g');
+ S.c.append(ul,st,ok,no)}
+async function install(j){
+ const html=await getText(BASE()+'/index.html?v='+j.v+'&t='+Date.now());
+ const m=html.match(/GC_OTA_BUNDLE\s*=\s*(\d+)/);
+ if(html.length<500000||!m||+m[1]!==+j.v)throw new Error('файл обновления неполный или версия не совпадает');
+ await idbPut(html);localStorage.setItem('gc_ota_v',String(j.v));localStorage.removeItem('gc_ota_try');
+ toast('Обновление установлено, перезапуск…');setTimeout(()=>location.reload(),400)}
+/* здоровая загрузка: снимаем защитный флаг; устаревшую OTA-копию (если в приложение зашита версия новее) удаляем */
+setTimeout(()=>{localStorage.removeItem('gc_ota_try');const o=+localStorage.getItem('gc_ota_v')||0;if(o&&(o<APP.v||(o===APP.v&&!window.__gcOta))){localStorage.removeItem('gc_ota_v');idbDel()}},6000);
+const autoOn=()=>LS.g('gc_ota_auto',true)!==false;
+function autoTick(){if(!autoOn()||document.hidden||!navigator.onLine||!ready())return;if(Date.now()-LS.g('gc_ota_last',0)<3600000)return;check(false)}
+setTimeout(autoTick,7000);setInterval(autoTick,300000);
+
+/* ================= Что нового ================= */
+function whatsNew(force){
+ const last=+localStorage.getItem('gc_seen_v')||0;
+ if(!force){if(!last){localStorage.setItem('gc_seen_v',String(APP.v));return}if(last>=APP.v)return}
+ localStorage.setItem('gc_seen_v',String(APP.v));
+ const S=sheet('Что нового в Gramcord',fmtV(APP.v));const ul=h('div','gcv-l');APP.notes.forEach(n=>ul.append(h('div',null,n)));
+ S.c.append(ul,bt('Круто',S.close,'btn'))}
+(function wait(n){if(ready()){setTimeout(()=>whatsNew(false),1200);return}if(n<120)setTimeout(()=>wait(n+1),1000)})(0);
+
+/* ================= Энергосбережение ================= */
+const ECO=['Выкл','Авто','Вкл'];let batt=null,ecoOn=false;
+const ecoMode=()=>{const m=localStorage.getItem('gc_eco');return ECO.includes(m)?m:'Авто'};
+const ecoActive=()=>{const m=ecoMode();return m==='Вкл'||(m==='Авто'&&!!batt&&!batt.charging&&batt.level<=.2)};
+function ecoApply(){const on=ecoActive();document.documentElement.classList.toggle('gc-eco',on);if(on!==ecoOn){ecoOn=on;if(on&&ecoMode()==='Авто')toast('🔋 Включён режим энергосбережения')}}
+try{if(navigator.getBattery)navigator.getBattery().then(b=>{batt=b;['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,ecoApply));ecoApply()})}catch(e){}
+{const raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),map={};
+ window.requestAnimationFrame=function(cb){let id;id=raf(t=>{if(!ecoOn)return cb(t);map[id]=raf(t2=>{delete map[id];cb(t2)})});return id};
+ window.cancelAnimationFrame=function(id){caf(id);if(map[id]){caf(map[id]);delete map[id]}}}
+ecoApply();
+function ecoPage(env){env.page('Энергосбережение',1,p=>{
+ const g=h('div','qg');
+ ECO.forEach(m=>{const b=h('button','qr');b.append(h('span','ql',m),h('span','qv',ecoMode()===m?'✓':''));b.onclick=()=>{localStorage.setItem('gc_eco',m);ecoApply();ecoPage(env)};g.append(b)});
+ p.append(g,h('div','mu','Режим уменьшает анимации и частоту кадров, чтобы экономить заряд. «Авто» включает его, когда заряд 20% и ниже и телефон не заряжается.'+(batt?' Сейчас заряд: '+Math.round(batt.level*100)+'%'+(batt.charging?', идёт зарядка':'')+'.':' Данные о заряде недоступны на этом устройстве.')+(ecoOn?' Режим сейчас включён.':'')))})}
+
+/* ================= Приватность: номер и «был в сети» ================= */
+const h32=x=>{let a=2166136261;x=String(x);for(let i=0;i<x.length;i++){a^=x.charCodeAt(i);a=Math.imul(a,16777619)}return a>>>0};
+const findU=p=>{try{return (users||[]).find(q=>q&&q.phone===p)||null}catch(e){return null}};
+const pmode=(u,w)=>w==='ph'?(u.pphm||(u.pph?'all':'none')):(u.plsm||'all');
+function canSee(u,w){if(typeof u==='string')u=findU(u);if(!u||typeof user==='undefined'||!user||u.phone===user.phone)return true;
+ const m=pmode(u,w);if(m==='all')return true;if(m==='none')return false;
+ return Array.isArray(u.pcl)&&u.pcl.indexOf(h32(u.phone+':'+user.phone))>=0}
+function pvRefresh(){if(typeof user==='undefined'||!user)return;
+ if(user.pphm!=='contacts'&&user.plsm!=='contacts'){if(user.pcl){delete user.pcl;saveUser()}return}
+ const dl=(S.g('dlg_'+user.phone,[])||[]).filter(p=>p&&p!==user.phone).slice(0,300).map(p=>h32(user.phone+':'+p));
+ if(JSON.stringify(dl)!==JSON.stringify(user.pcl||[])){user.pcl=dl;saveUser()}}
+setInterval(pvRefresh,60000);setTimeout(pvRefresh,5000);
+const PM=[['all','Все'],['contacts','Мои контакты'],['none','Никто']],PML=k=>(PM.find(x=>x[0]===k)||PM[0])[1];
+function pvSet(w,k,env){if(w==='ph'){user.pphm=k;user.pph=k==='all'}else{user.plsm=k;try{env.stSet('pon',k!=='none')}catch(e){}}saveUser();pvRefresh()}
+function pvPick(w,env){const T=w==='ph'?'Кто видит мой номер':'Кто видит время захода';
+ env.page(T,1,p=>{const g=h('div','qg'),cur=user?pmode(user,w):'all';
+  PM.forEach(([k,t])=>{const b=h('button','qr');b.append(h('span','ql',t),h('span','qv',cur===k?'✓':''));b.onclick=()=>{pvSet(w,k,env);pvPick(w,env)};g.append(b)});
+  p.append(g,h('div','mu',w==='ph'?'«Мои контакты» — люди, с которыми у вас есть личный чат. Остальные увидят «Скрыт».':'Если скрыть, другие увидят «был(а) недавно». «Мои контакты» — люди, с которыми у вас есть личный чат.'))})}
+function pvRows(env){
+ return env.grp(
+  env.rw(env.IC2.hand,'#34c759','Номер телефона',PML(user?pmode(user,'ph'):'none'),()=>pvPick('ph',env)),
+  env.rw(env.IC2.hand,'#0a84ff','Время захода',PML(user?pmode(user,'ls'):'all'),()=>pvPick('ls',env)),
+  env.tgl('Отметки о прочтении','prd',true))}
+window.gcPv={canSee,rows:pvRows,refresh:pvRefresh};
+
+/* ================= Избранное ================= */
+window.gcFav={save(m){
+ if(!m||!m.t){toast('В Избранное можно сохранить текстовые сообщения');return}
+ if(!window.GCDM||!window.GCCLOUD||!GCCLOUD.on()){toast('Избранное работает при подключении к серверу');return}
+ try{if(window.gcSaved)gcSaved(false);const who=m.u===user.name?'моё':m.u;GCDM.send(user.phone,('⭐ Сохранено · '+who+'\n'+m.t).slice(0,3500));toast('Добавлено в Избранное')}catch(e){toast('Не удалось сохранить')}}};
+
+/* ================= Строки в настройках ================= */
+function rows(env){
+ const {rw,IC2}=env;
+ return [
+  rw(IC2.star,'#f5a524','Избранное','',()=>{if(window.gcSaved&&gcSaved(true)){try{env.page&&0;document.querySelector('#set')&&0;window.gcSettings&&gcSettings.close()}catch(e){}}else toast('Избранное работает при подключении к серверу')}),
+  rw(IC2.half,'#ff9500','Энергосбережение',ecoMode(),()=>ecoPage(env)),
+  rw(IC2.cloud,'#34c759','Обновление приложения',fmtV(curV()),()=>updPage(env)),
+  rw(IC2.star,'#af52de','Что нового','',()=>whatsNew(true))]}
+function updPage(env){env.page('Обновление приложения',1,p=>{
+ const g=h('div','qg');
+ const r1=h('button','qr');r1.append(h('span','ql','Проверить обновления'),h('span','qv',fmtV(curV())));r1.onclick=()=>check(true);g.append(r1);
+ const r2=h('button','qr'),on=autoOn();r2.append(h('span','ql','Проверять автоматически'),h('span','qsw'+(on?' on':'')));r2.onclick=()=>{LS.s('gc_ota_auto',!on);updPage(env)};g.append(r2);
+ p.append(g,h('div','mu','Обновления подтягиваются с сервера (version.json) и устанавливаются без переустановки приложения. Текущая версия: '+fmtV(curV())+'.'))})}
+window.gcV10={rows};
+window.gcApp={check,install,whatsNew,fmtV,version:()=>curV()};
+})();
+</script>
 </body>
 <style id="gc-remove-cyber-dock">
 #gc-cyber-dock,
@@ -8848,7 +8991,7 @@ function onlinePage(){const u=U();if(!u)return;seLoad().then(paint);
   const on=L.filter(x=>now-x.ts<75000).length;
   body.append(card('Онлайн сейчас: '+on,'Пользователей со статусом: '+L.length));
   L.forEach(x=>{const o=now-x.ts<75000,r=el('button','gvc gvr'),d=el('span','gvd'+(o?' on':'')),n=el('div','gvn');
-   n.append(el('b',null,x.q.name||x.q.un||x.q.phone),el('span','gvm',o?'в сети':'был(а) '+(new Date(x.ts).toDateString()===new Date().toDateString()?hmf(x.ts):new Date(x.ts).toLocaleDateString('ru'))));
+   n.append(el('b',null,x.q.name||x.q.un||x.q.phone),el('span','gvm',(window.gcPv&&!gcPv.canSee(x.q,'ls'))?'был(а) недавно':o?'в сети':'был(а) '+(new Date(x.ts).toDateString()===new Date().toDateString()?hmf(x.ts):new Date(x.ts).toLocaleDateString('ru'))));
    r.append(d,n);r.onclick=()=>{close();try{prof(x.q,x.q.name)}catch(e){}};body.append(r)})},{every:2000,reload:seLoad,reloadMs:10000})}
 
 /* ---------- истории 24 ч ---------- */
